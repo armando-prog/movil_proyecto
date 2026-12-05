@@ -51,6 +51,54 @@ void main() {
     );
   });
 
+  test(
+    'registration rolls back the account if starter data cannot be saved',
+    () async {
+      await database.testDatabase!.execute('''
+      CREATE TRIGGER reject_starter_plant BEFORE INSERT ON plants
+      BEGIN
+        SELECT RAISE(ABORT, 'starter plant insert rejected');
+      END
+    ''');
+
+      await expectLater(
+        database.register(
+          name: 'Nueva cuenta',
+          email: 'nueva@example.com',
+          password: 'jardin-seguro-8',
+        ),
+        throwsA(anything),
+      );
+
+      final users = await database.testDatabase!.query(
+        'users',
+        where: 'email = ?',
+        whereArgs: ['nueva@example.com'],
+      );
+      expect(users, isEmpty);
+    },
+  );
+
+  test(
+    'watering and its journal entry roll back together on failure',
+    () async {
+      final plant = (await database.getPlants(user.id!)).first;
+      await database.testDatabase!.execute('''
+      CREATE TRIGGER reject_care_log BEFORE INSERT ON care_logs
+      BEGIN
+        SELECT RAISE(ABORT, 'care log insert rejected');
+      END
+    ''');
+
+      await expectLater(database.waterPlant(plant), throwsA(anything));
+
+      final unchangedPlant = (await database.getPlants(user.id!))
+          .firstWhere((item) => item.id == plant.id);
+      expect(unchangedPlant.lastWateredAt, plant.lastWateredAt);
+      expect(await database.getCareLogs(user.id!), isEmpty);
+    },
+  );
+
   test('creates, reads, updates and removes plant and care records', () async {
     final initialPlants = await database.getPlants(user.id!);
     expect(initialPlants, hasLength(3));
@@ -81,7 +129,7 @@ void main() {
     await database.waterPlant(saved);
     final logs = await database.getCareLogs(user.id!);
     expect(logs, hasLength(1));
-    expect(logs.single.plantName, 'Helecho');
+    expect(logs.single.plantName, 'Helecho nuevo');
 
     await database.deleteCareLog(logs.single.id!, user.id!);
     expect(await database.getCareLogs(user.id!), isEmpty);
@@ -89,6 +137,56 @@ void main() {
     expect(
       (await database.getPlants(user.id!)).any((item) => item.id == id),
       isFalse,
+    );
+  });
+
+  test(
+    'rejects plant updates and care logs across account boundaries',
+    () async {
+      final otherUser = await database.register(
+        name: 'Luis',
+        email: 'luis@example.com',
+        password: 'otra-clave-segura',
+      );
+      final otherPlant = (await database.getPlants(otherUser.id!)).first;
+
+      await expectLater(
+        database.savePlant(
+          otherPlant.copyWith(userId: user.id!, name: 'Ajena'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        database.addCareLog(
+          userId: user.id!,
+          plantId: otherPlant.id!,
+          action: 'Observación',
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect((await database.getCareLogs(user.id!)), isEmpty);
+      expect(
+        (await database.getPlants(otherUser.id!)).first.name,
+        otherPlant.name,
+      );
+    },
+  );
+
+  test('rejects invalid plant data at the persistence boundary', () async {
+    final invalid = Plant(
+      userId: user.id!,
+      name: ' ',
+      species: 'Helecho',
+      location: 'Sala',
+      waterEveryDays: 0,
+      lastWateredAt: DateTime.now(),
+      light: 'Indirecta',
+      notes: '',
+    );
+
+    await expectLater(
+      database.savePlant(invalid),
+      throwsA(isA<ArgumentError>()),
     );
   });
 
