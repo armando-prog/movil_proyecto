@@ -14,6 +14,8 @@ Future<String> savePlantImage(XFile image) async {
   }
 }
 
+Future<void> deletePlantImage(String path) async {}
+
 ImageProvider<Object>? plantImageProvider(String path) {
   if (!path.startsWith('data:')) return null;
   final separator = path.indexOf(',');

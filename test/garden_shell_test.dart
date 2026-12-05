@@ -81,6 +81,30 @@ void main() {
     tester.view.resetDevicePixelRatio();
   });
 
+  testWidgets('opens a plant detail view before offering edits', (
+    tester,
+  ) async {
+    await showGarden(tester);
+    await tester.tap(find.text('Jardín'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monstera').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ficha de planta'), findsOneWidget);
+    expect(find.text('Monstera deliciosa'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Registrar riego'), 300);
+    expect(find.text('Registrar riego'), findsOneWidget);
+    expect(find.text('Notas de cuidado'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Editar ficha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar ficha'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
   testWidgets('adds a plant and records an observation', (tester) async {
     await showGarden(tester);
     await tester.tap(find.text('Jardín'));
@@ -96,6 +120,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), 'Balcón');
     await tester.ensureVisible(find.text('Añadir a mi jardín'));
     await tester.tap(find.text('Añadir a mi jardín'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Mi jardín'), findsOneWidget);
     final savedPlants = await tester.runAsync(
@@ -127,6 +154,16 @@ void main() {
     expect(find.text('Observación'), findsOneWidget);
     final logs = await tester.runAsync(() => database.getCareLogs(user.id!));
     expect(logs, hasLength(1));
+
+    await tester.drag(find.text('Observación'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar este momento?'), findsOneWidget);
+    await tester.tap(find.text('Conservar'));
+    await tester.pumpAndSettle();
+    expect(
+      await tester.runAsync(() => database.getCareLogs(user.id!)),
+      hasLength(1),
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     tester.view.resetPhysicalSize();

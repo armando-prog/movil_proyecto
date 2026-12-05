@@ -9,9 +9,17 @@ import 'image_support.dart';
 import 'theme.dart';
 
 class PlantFormPage extends StatefulWidget {
-  const PlantFormPage({super.key, required this.userId, this.plant});
+  const PlantFormPage({
+    super.key,
+    required this.userId,
+    required this.onSave,
+    this.plant,
+    this.onImageStaged,
+  });
   final int userId;
+  final Future<void> Function(Plant plant) onSave;
   final Plant? plant;
+  final ValueChanged<String?>? onImageStaged;
 
   @override
   State<PlantFormPage> createState() => _PlantFormPageState();
@@ -72,7 +80,18 @@ class _PlantFormPageState extends State<PlantFormPage> {
       );
       if (image == null) return;
       final storedImagePath = await savePlantImage(image);
-      if (mounted) setState(() => _imagePath = storedImagePath);
+      if (!mounted) {
+        await deletePlantImage(storedImagePath);
+        return;
+      }
+      final previousStagedPath = _imagePath == widget.plant?.imagePath
+          ? null
+          : _imagePath;
+      setState(() => _imagePath = storedImagePath);
+      widget.onImageStaged?.call(storedImagePath);
+      if (previousStagedPath != null) {
+        await _discardStagedImage(previousStagedPath);
+      }
     } on PlatformException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -96,6 +115,22 @@ class _PlantFormPageState extends State<PlantFormPage> {
     }
   }
 
+  Future<void> _discardStagedImage(String path) async {
+    try {
+      await deletePlantImage(path);
+    } on ImageStorageException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No se pudo limpiar una foto temporal: ${error.message}',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
@@ -112,7 +147,20 @@ class _PlantFormPageState extends State<PlantFormPage> {
       notes: _notes.text.trim(),
       imagePath: _imagePath,
     );
-    if (mounted) Navigator.of(context).pop(plant);
+    try {
+      await widget.onSave(plant);
+      if (mounted) Navigator.of(context).pop(plant);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo guardar la planta. Detalle: $error'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -153,11 +201,35 @@ class _PlantFormPageState extends State<PlantFormPage> {
                       child: image != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(24),
-                              child: Image(
-                                image: image,
-                                height: 188,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
+                              child: Stack(
+                                children: [
+                                  Image(
+                                    image: image,
+                                    height: 188,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: IconButton.filledTonal(
+                                      tooltip: 'Quitar foto',
+                                      onPressed: () async {
+                                        final stagedPath =
+                                            _imagePath ==
+                                                widget.plant?.imagePath
+                                            ? null
+                                            : _imagePath;
+                                        setState(() => _imagePath = null);
+                                        widget.onImageStaged?.call(null);
+                                        if (stagedPath != null) {
+                                          await _discardStagedImage(stagedPath);
+                                        }
+                                      },
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                                  ),
+                                ],
                               ),
                             )
                           : Container(

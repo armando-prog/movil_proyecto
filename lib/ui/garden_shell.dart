@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/database_service.dart';
 import '../data/models.dart';
 import 'components.dart';
+import 'image_support.dart';
+import 'plant_detail_page.dart';
 import 'plant_form_page.dart';
 import 'theme.dart';
 
@@ -59,15 +61,57 @@ class _GardenShellState extends State<GardenShell> {
     }
   }
 
-  Future<void> _editPlant([Plant? plant]) async {
-    final result = await Navigator.of(context).push<Plant>(
+  Future<void> _openPlantDetail(Plant plant) async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => PlantFormPage(userId: widget.user.id!, plant: plant),
+        builder: (_) => PlantDetailPage(
+          plant: plant,
+          onEdit: () {
+            Navigator.of(context).pop();
+            _editPlant(plant);
+          },
+          onWater: () {
+            Navigator.of(context).pop();
+            _water(plant);
+          },
+        ),
       ),
     );
-    if (result == null) return;
-    await widget.database.savePlant(result);
-    await _refresh();
+  }
+
+  Future<void> _editPlant([Plant? plant]) async {
+    String? stagedImagePath;
+    try {
+      final result = await Navigator.of(context).push<Plant>(
+        MaterialPageRoute(
+          builder: (_) => PlantFormPage(
+            userId: widget.user.id!,
+            plant: plant,
+            onSave: (result) async {
+              await widget.database.savePlant(result);
+              final oldImagePath = plant?.imagePath;
+              if (oldImagePath != null && oldImagePath != result.imagePath) {
+                await _cleanupPhoto(oldImagePath);
+              }
+              await _refresh();
+            },
+            onImageStaged: (path) => stagedImagePath = path,
+          ),
+        ),
+      );
+      if (result == null) {
+        if (stagedImagePath != null) {
+          await _cleanupPhoto(stagedImagePath!);
+        }
+        return;
+      }
+      stagedImagePath = null;
+    } catch (error) {
+      if (stagedImagePath != null) {
+        await _cleanupPhoto(stagedImagePath!);
+      }
+      _showActionError('No se pudo guardar la planta', error);
+    }
   }
 
   Future<void> _deletePlant(Plant plant) async {
@@ -94,20 +138,31 @@ class _GardenShellState extends State<GardenShell> {
       ),
     );
     if (confirmed != true) return;
-    await widget.database.deletePlant(plant);
-    await _refresh();
+    try {
+      await widget.database.deletePlant(plant);
+      await _refresh();
+      if (plant.imagePath != null) {
+        await _cleanupPhoto(plant.imagePath!);
+      }
+    } catch (error) {
+      _showActionError('No se pudo eliminar la planta', error);
+    }
   }
 
   Future<void> _water(Plant plant) async {
-    await widget.database.waterPlant(plant);
-    await _refresh();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${plant.name} · riego guardado en la bitácora'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    try {
+      await widget.database.waterPlant(plant);
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${plant.name} · riego guardado en la bitácora'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (error) {
+      _showActionError('No se pudo registrar el riego', error);
     }
   }
 
@@ -127,19 +182,26 @@ class _GardenShellState extends State<GardenShell> {
       builder: (_) => _JournalEntrySheet(plants: _plants),
     );
     if (result == null) return;
-    await widget.database.addCareLog(
-      userId: widget.user.id!,
-      plantId: result.plant.id!,
-      plantName: result.plant.name,
-      action: result.action,
-      note: result.note,
-    );
-    await _refresh();
+    try {
+      await widget.database.addCareLog(
+        userId: widget.user.id!,
+        plantId: result.plant.id!,
+        action: result.action,
+        note: result.note,
+      );
+      await _refresh();
+    } catch (error) {
+      _showActionError('No se pudo guardar la nota', error);
+    }
   }
 
   Future<void> _deleteLog(CareLog log) async {
-    await widget.database.deleteCareLog(log.id!, widget.user.id!);
-    await _refresh();
+    try {
+      await widget.database.deleteCareLog(log.id!, widget.user.id!);
+      await _refresh();
+    } catch (error) {
+      _showActionError('No se pudo eliminar la nota', error);
+    }
   }
 
   Future<void> _renameUser() async {
@@ -168,8 +230,12 @@ class _GardenShellState extends State<GardenShell> {
     );
     controller.dispose();
     if (name == null || name.trim().isEmpty) return;
-    final updated = await widget.database.updateUserName(widget.user, name);
-    widget.onUserChanged(updated);
+    try {
+      final updated = await widget.database.updateUserName(widget.user, name);
+      widget.onUserChanged(updated);
+    } catch (error) {
+      _showActionError('No se pudo actualizar el nombre', error);
+    }
   }
 
   Future<void> _signOut() async {
@@ -193,8 +259,32 @@ class _GardenShellState extends State<GardenShell> {
       ),
     );
     if (confirmed == true) {
-      await widget.onSignedOut();
+      try {
+        await widget.onSignedOut();
+      } catch (error) {
+        _showActionError('No se pudo cerrar la sesión', error);
+      }
     }
+  }
+
+  Future<void> _cleanupPhoto(String path) async {
+    try {
+      await deletePlantImage(path);
+    } on ImageStorageException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo limpiar la foto: ${error.message}'),
+          ),
+        );
+      }
+    }
+  }
+
+  void _showActionError(String action, Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$action. Detalle: $error')));
   }
 
   @override
@@ -225,12 +315,12 @@ class _GardenShellState extends State<GardenShell> {
         onOpenPlants: () => setState(() => _tab = 1),
         onAddPlant: () => _editPlant(),
         onWater: _water,
-        onPlantTap: _editPlant,
+        onPlantTap: _openPlantDetail,
       ),
       _CollectionPage(
         plants: _plants,
         onAdd: () => _editPlant(),
-        onEdit: _editPlant,
+        onOpen: _openPlantDetail,
         onWater: _water,
         onDelete: _deletePlant,
       ),
@@ -724,13 +814,13 @@ class _CollectionPage extends StatefulWidget {
   const _CollectionPage({
     required this.plants,
     required this.onAdd,
-    required this.onEdit,
+    required this.onOpen,
     required this.onWater,
     required this.onDelete,
   });
   final List<Plant> plants;
   final VoidCallback onAdd;
-  final ValueChanged<Plant> onEdit;
+  final ValueChanged<Plant> onOpen;
   final ValueChanged<Plant> onWater;
   final Future<void> Function(Plant) onDelete;
 
@@ -880,7 +970,7 @@ class _CollectionPageState extends State<_CollectionPage> {
                         ),
                         child: _CollectionCard(
                           plant: plant,
-                          onTap: () => widget.onEdit(plant),
+                          onTap: () => widget.onOpen(plant),
                           onWater: () => widget.onWater(plant),
                         ),
                       ),
@@ -1106,6 +1196,27 @@ class _JournalPage extends StatelessWidget {
                   return Dismissible(
                     key: ValueKey(log.id),
                     direction: DismissDirection.endToStart,
+                    confirmDismiss: (_) async =>
+                        await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('¿Eliminar este momento?'),
+                            content: const Text(
+                              'Este registro se quitará de la bitácora.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Conservar'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                child: const Text('Eliminar'),
+                              ),
+                            ],
+                          ),
+                        ) ??
+                        false,
                     onDismissed: (_) => onDelete(log),
                     background: Container(
                       alignment: Alignment.centerRight,
