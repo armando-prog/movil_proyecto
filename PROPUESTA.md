@@ -42,9 +42,9 @@ La aplicación se organiza en cinco módulos: acceso y registro, inicio, jardín
 
 ## Datos y persistencia
 
-SQLite local contiene las tablas `users`, `plants` y `care_logs`. Las plantas y entradas se relacionan con su cuenta y se eliminan en cascada cuando se elimina su entidad padre. Las contraseñas no se almacenan en texto legible: se deriva una clave PBKDF2-HMAC-SHA256 con 120 000 iteraciones y una sal aleatoria por cuenta. La sesión conserva solo el identificador de usuario en las preferencias privadas de la aplicación.
+SQLite local contiene las tablas `users`, `plants` y `care_logs`. Las plantas y entradas se relacionan con su cuenta y se eliminan en cascada cuando se elimina su entidad padre. Las contraseñas no se almacenan en texto legible: se deriva una clave PBKDF2-HMAC-SHA256 con 120 000 iteraciones y una sal aleatoria por cuenta. La sesión conserva solo el identificador de usuario en las preferencias privadas de la aplicación. El registro y sus plantas de ejemplo se guardan en una transacción; el último riego y su entrada de bitácora también se actualizan juntos para evitar estados parciales. La base de datos local no está cifrada y no equivale a un servicio de autenticación en línea.
 
-Las imágenes se capturan o eligen desde el dispositivo y se guardan en el almacenamiento privado de la aplicación; en navegador, se conservan como datos asociados a la ficha. La información no se sincroniza con la nube ni sale del dispositivo.
+Las imágenes se capturan o eligen desde el dispositivo y se guardan en el almacenamiento privado de la aplicación; en navegador, se conservan como datos asociados a la ficha. Se pueden quitar o reemplazar; las fotos temporales se limpian al cancelar la edición y las persistidas al borrar o reemplazar una ficha. La información no se sincroniza con la nube ni sale del dispositivo. No hay copia de seguridad ni recuperación de cuenta, por lo que eliminar los datos de la aplicación o del navegador puede borrar la colección.
 
 ## Interacción y hardware
 
