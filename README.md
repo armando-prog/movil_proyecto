@@ -6,10 +6,19 @@
 
 - Registro e inicio de sesión local; las contraseñas se guardan con PBKDF2-HMAC-SHA256 y una sal única.
 - Fichas de plantas con nombre, especie, ubicación, luz, frecuencia de riego, notas y fotografía.
+- Vista de detalle para consultar la ficha completa antes de decidir si editarla o registrar un riego.
 - Altas, consultas, edición y eliminación persistentes en SQLite.
 - Registro y eliminación de riegos, podas, abonos, trasplantes y observaciones.
 - Búsqueda, filtro de plantas que necesitan agua, acciones táctiles y navegación adaptada a móvil y tablet.
 - Los datos y las fotos permanecen en el dispositivo. No se requiere cuenta externa ni conexión a un servicio.
+- Las cuentas se crean junto con sus plantas de ejemplo en una sola transacción; cada riego y su entrada de bitácora también se guardan juntos.
+- Las fotos se pueden reemplazar o quitar. Las fotos temporales se limpian al cancelar el formulario y las fotos persistidas al quitar o borrar una planta.
+
+## Datos y privacidad
+
+El inicio de sesión es local: no crea una cuenta en internet ni sincroniza datos entre dispositivos. Las contraseñas se derivan con PBKDF2-HMAC-SHA256 y una sal única; la base de datos y el resto de la información no están cifrados como un sistema de almacenamiento seguro. Cualquier persona con acceso al dispositivo o al perfil del navegador podría acceder a los datos locales.
+
+Brote no incluye copia de seguridad ni recuperación de cuenta. Borrar los datos de la aplicación o del navegador puede eliminar el jardín. La frecuencia de riego es una orientación configurable y no sustituye la revisión de la tierra y las necesidades reales de cada planta.
 
 ## Ejecutar
 
