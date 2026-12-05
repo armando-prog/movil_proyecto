@@ -69,7 +69,7 @@ void main() {
     await tester.tap(find.text('Bitácora'));
     await tester.pumpAndSettle();
     expect(find.text('Bitácora'), findsWidgets);
-    expect(find.text('Una historia por empezar'), findsOneWidget);
+    expect(find.text('Aún no hay registros'), findsOneWidget);
 
     await tester.tap(find.text('Cuenta'));
     await tester.pumpAndSettle();
@@ -157,7 +157,7 @@ void main() {
 
     await tester.drag(find.text('Observación'), const Offset(-500, 0));
     await tester.pumpAndSettle();
-    expect(find.text('¿Eliminar este momento?'), findsOneWidget);
+    expect(find.text('¿Eliminar este registro?'), findsOneWidget);
     await tester.tap(find.text('Conservar'));
     await tester.pumpAndSettle();
     expect(

@@ -48,7 +48,7 @@ void main() {
     expect(find.text('Escribe tu correo.'), findsOneWidget);
     expect(find.text('Escribe tu contraseña.'), findsOneWidget);
 
-    await tester.tap(find.text('¿Primera vez por aquí? Crear cuenta'));
+    await tester.tap(find.text('¿No tienes cuenta? Regístrate'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Ana Verde');
     await tester.enterText(find.byType(TextFormField).at(1), 'ana@example.com');

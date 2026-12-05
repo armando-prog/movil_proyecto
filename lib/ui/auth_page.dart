@@ -144,18 +144,18 @@ class _AuthPageState extends State<AuthPage> {
           children: [
             const BroteMark(light: true),
             const Spacer(),
-            const Eyebrow('UNA PAUSA PARA CRECER', color: Color(0xFFB7C7A8)),
+            const Eyebrow('CUIDA TUS PLANTAS', color: Color(0xFFB7C7A8)),
             const SizedBox(height: 15),
             Text(
               _isRegistering
-                  ? 'Hazle espacio\na algo vivo.'
-                  : 'Un poco de cuidado,\nmucho de verde.',
+                  ? 'Organiza\ntu jardín.'
+                  : 'Cuida tus plantas\ncon más orden.',
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(color: paper, fontSize: 43),
             ),
             const SizedBox(height: 16),
             const Text(
-              'Tu bitácora sencilla para saber qué tienes, qué necesita y cuándo volver a mirarlo.',
+              'Guarda sus datos, anota los cuidados y revisa cuándo toca volver a regar.',
               style: TextStyle(
                 color: Color(0xFFD4D8CF),
                 fontSize: 14,
@@ -172,7 +172,7 @@ class _AuthPageState extends State<AuthPage> {
                 ),
                 SizedBox(width: 8),
                 Text(
-                  'Menos recordatorios. Más ritual.',
+                  'Riegos y notas en un solo lugar.',
                   style: TextStyle(color: Color(0xFFD4D8CF), fontSize: 12),
                 ),
               ],
@@ -193,18 +193,18 @@ class _AuthPageState extends State<AuthPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (MediaQuery.sizeOf(context).width >= 760) ...[
-              const Eyebrow('BIENVENIDA A CASA'),
+              const Eyebrow('INICIAR SESIÓN'),
               const SizedBox(height: 12),
             ],
             Text(
-              _isRegistering ? 'Crea tu cuenta' : 'Qué gusto verte',
+              _isRegistering ? 'Crea tu cuenta' : 'Iniciar sesión',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 7),
             Text(
               _isRegistering
-                  ? 'Tu colección empieza con un primer brote.'
-                  : 'Entra y revisamos juntas cómo va todo.',
+                  ? 'Registra tus plantas y guarda sus cuidados.'
+                  : 'Accede para consultar y actualizar tu jardín.',
               style: const TextStyle(color: mutedInk),
             ),
             const SizedBox(height: 24),
@@ -317,8 +317,8 @@ class _AuthPageState extends State<AuthPage> {
                     }),
               child: Text(
                 _isRegistering
-                    ? 'Ya tengo cuenta · Iniciar sesión'
-                    : '¿Primera vez por aquí? Crear cuenta',
+                    ? '¿Ya tienes cuenta? Inicia sesión'
+                    : '¿No tienes cuenta? Regístrate',
               ),
             ),
             if (!_isRegistering) ...[

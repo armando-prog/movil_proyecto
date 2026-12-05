@@ -1,6 +1,6 @@
 # Brote
 
-**Brote** es una bitácora móvil para cuidar plantas sin convertirlo en otra lista de pendientes. Guarda tu colección, muestra qué plantas toca revisar y conserva cada riego y observación.
+**Brote** es una aplicación móvil para organizar el cuidado de plantas de interior. Permite guardar fichas de plantas, consultar cuándo revisar el riego y llevar un historial de riegos y observaciones.
 
 ## Funcionalidades
 

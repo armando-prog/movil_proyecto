@@ -267,13 +267,13 @@ class _PlantFormPageState extends State<PlantFormPage> {
                   },
                 ),
                 const SizedBox(height: 24),
-                const Eyebrow('LO ESENCIAL'),
+                const Eyebrow('DATOS DE LA PLANTA'),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
-                    labelText: 'Nombre cariñoso',
+                    labelText: 'Nombre de la planta',
                     hintText: 'Ej. Monstera de la ventana',
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
@@ -300,7 +300,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
                         controller: _location,
                         textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
-                          labelText: 'Dónde vive',
+                          labelText: 'Ubicación',
                           hintText: 'Sala, balcón…',
                         ),
                         validator: (value) =>
@@ -346,7 +346,7 @@ class _PlantFormPageState extends State<PlantFormPage> {
                   controller: _light,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    labelText: 'Luz favorita',
+                    labelText: 'Tipo de luz',
                     hintText: 'Indirecta brillante',
                   ),
                 ),
