@@ -54,6 +54,12 @@ class _AuthPageState extends State<AuthPage> {
       await widget.onSignedIn(user);
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = 'No se pudo completar la operación. Detalle: $error',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -206,6 +212,7 @@ class _AuthPageState extends State<AuthPage> {
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
+                maxLength: 60,
                 decoration: const InputDecoration(
                   labelText: 'Cómo te llamas',
                   prefixIcon: Icon(Icons.person_outline),

@@ -111,34 +111,50 @@ class DatabaseService {
     required String email,
     required String password,
   }) async {
+    final normalizedName = name.trim();
     final normalizedEmail = email.trim().toLowerCase();
-    final existing = await _db.query(
-      'users',
-      where: 'email = ?',
-      whereArgs: [normalizedEmail],
-      limit: 1,
-    );
-    if (existing.isNotEmpty) {
-      throw const AuthException('Ya existe una cuenta con ese correo.');
+    if (normalizedName.isEmpty || normalizedName.length > 60) {
+      throw const AuthException(
+        'El nombre debe tener entre 1 y 60 caracteres.',
+      );
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalizedEmail)) {
+      throw const AuthException('Escribe un correo electrónico válido.');
+    }
+    if (password.length < 8) {
+      throw const AuthException(
+        'La contraseña debe tener al menos 8 caracteres.',
+      );
     }
 
     final salt = Uint8List.fromList(
       List.generate(16, (_) => Random.secure().nextInt(256)),
     );
     final passwordHash = await _hashPassword(password, salt);
-    final userId = await _db.insert('users', {
-      'name': name.trim(),
-      'email': normalizedEmail,
-      'password_hash': passwordHash,
-      'password_salt': base64UrlEncode(salt),
+    return _db.transaction((transaction) async {
+      final existing = await transaction.query(
+        'users',
+        where: 'email = ?',
+        whereArgs: [normalizedEmail],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        throw const AuthException('Ya existe una cuenta con ese correo.');
+      }
+
+      final userId = await transaction.insert('users', {
+        'name': normalizedName,
+        'email': normalizedEmail,
+        'password_hash': passwordHash,
+        'password_salt': base64UrlEncode(salt),
+      });
+      await _addStarterPlants(transaction, userId);
+      return BroteUser(
+        id: userId,
+        name: normalizedName,
+        email: normalizedEmail,
+      );
     });
-    final user = BroteUser(
-      id: userId,
-      name: name.trim(),
-      email: normalizedEmail,
-    );
-    await _addStarterPlants(userId);
-    return user;
   }
 
   Future<BroteUser> signIn({
@@ -169,13 +185,20 @@ class DatabaseService {
   }
 
   Future<BroteUser> updateUserName(BroteUser user, String name) async {
-    await _db.update(
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty || normalizedName.length > 60) {
+      throw const AuthException(
+        'El nombre debe tener entre 1 y 60 caracteres.',
+      );
+    }
+    final updated = await _db.update(
       'users',
-      {'name': name.trim()},
+      {'name': normalizedName},
       where: 'id = ?',
       whereArgs: [user.id],
     );
-    return BroteUser(id: user.id, name: name.trim(), email: user.email);
+    if (updated != 1) throw StateError('No se encontró la cuenta.');
+    return BroteUser(id: user.id, name: normalizedName, email: user.email);
   }
 
   Future<String> _hashPassword(String password, List<int> salt) async {
@@ -186,7 +209,7 @@ class DatabaseService {
     return base64UrlEncode(await key.extractBytes());
   }
 
-  Future<void> _addStarterPlants(int userId) async {
+  Future<void> _addStarterPlants(Transaction transaction, int userId) async {
     final now = DateTime.now();
     final examples = [
       Plant(
@@ -221,7 +244,7 @@ class DatabaseService {
       ),
     ];
     for (final plant in examples) {
-      await _db.insert('plants', plant.toMap()..remove('id'));
+      await transaction.insert('plants', plant.toMap()..remove('id'));
     }
   }
 
@@ -236,56 +259,102 @@ class DatabaseService {
   }
 
   Future<int> savePlant(Plant plant) async {
+    if (plant.name.trim().isEmpty ||
+        plant.species.trim().isEmpty ||
+        plant.location.trim().isEmpty) {
+      throw ArgumentError('Nombre, especie y ubicación son obligatorios.');
+    }
+    if (plant.waterEveryDays < 1 || plant.waterEveryDays > 90) {
+      throw ArgumentError(
+        'La frecuencia de riego debe estar entre 1 y 90 días.',
+      );
+    }
     final values = plant.toMap()..remove('id');
     if (plant.id == null) return _db.insert('plants', values);
-    await _db.update(
+    final updated = await _db.update(
       'plants',
       values,
       where: 'id = ? AND user_id = ?',
       whereArgs: [plant.id, plant.userId],
     );
+    if (updated != 1) {
+      throw StateError('No se encontró la planta de esta cuenta.');
+    }
     return plant.id!;
   }
 
   Future<void> deletePlant(Plant plant) async {
-    await _db.delete(
+    final deleted = await _db.delete(
       'plants',
       where: 'id = ? AND user_id = ?',
       whereArgs: [plant.id, plant.userId],
     );
+    if (deleted != 1) {
+      throw StateError('No se encontró la planta de esta cuenta.');
+    }
   }
 
   Future<void> waterPlant(Plant plant, {String note = ''}) async {
     final now = DateTime.now();
-    await _db.update(
-      'plants',
-      {'last_watered_at': now.toIso8601String()},
-      where: 'id = ? AND user_id = ?',
-      whereArgs: [plant.id, plant.userId],
-    );
-    await _db.insert('care_logs', {
-      'user_id': plant.userId,
-      'plant_id': plant.id,
-      'plant_name': plant.name,
-      'action': 'Riego',
-      'note': note,
-      'created_at': now.toIso8601String(),
+    await _db.transaction((transaction) async {
+      final plants = await transaction.query(
+        'plants',
+        columns: ['name'],
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [plant.id, plant.userId],
+        limit: 1,
+      );
+      if (plants.isEmpty) {
+        throw StateError('No se encontró la planta de esta cuenta.');
+      }
+      final updated = await transaction.update(
+        'plants',
+        {'last_watered_at': now.toIso8601String()},
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [plant.id, plant.userId],
+      );
+      if (updated != 1) {
+        throw StateError('No se encontró la planta de esta cuenta.');
+      }
+      await transaction.insert('care_logs', {
+        'user_id': plant.userId,
+        'plant_id': plant.id,
+        'plant_name': plants.first['name'],
+        'action': 'Riego',
+        'note': note.trim(),
+        'created_at': now.toIso8601String(),
+      });
     });
   }
 
   Future<int> addCareLog({
     required int userId,
     required int plantId,
-    required String plantName,
     required String action,
     String note = '',
-  }) => _db.insert('care_logs', {
-    'user_id': userId,
-    'plant_id': plantId,
-    'plant_name': plantName,
-    'action': action,
-    'note': note,
-    'created_at': DateTime.now().toIso8601String(),
+  }) => _db.transaction((transaction) async {
+    final plants = await transaction.query(
+      'plants',
+      columns: ['name'],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [plantId, userId],
+      limit: 1,
+    );
+    if (plants.isEmpty) {
+      throw StateError('No se encontró la planta de esta cuenta.');
+    }
+    final normalizedAction = action.trim();
+    if (normalizedAction.isEmpty) {
+      throw ArgumentError.value(action, 'action', 'No puede estar vacío.');
+    }
+    return transaction.insert('care_logs', {
+      'user_id': userId,
+      'plant_id': plantId,
+      'plant_name': plants.first['name'],
+      'action': normalizedAction,
+      'note': note.trim(),
+      'created_at': DateTime.now().toIso8601String(),
+    });
   });
 
   Future<List<CareLog>> getCareLogs(int userId) async {
@@ -299,10 +368,13 @@ class DatabaseService {
   }
 
   Future<void> deleteCareLog(int id, int userId) async {
-    await _db.delete(
+    final deleted = await _db.delete(
       'care_logs',
       where: 'id = ? AND user_id = ?',
       whereArgs: [id, userId],
     );
+    if (deleted != 1) {
+      throw StateError('No se encontró la nota de esta cuenta.');
+    }
   }
 }
