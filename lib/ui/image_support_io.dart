@@ -25,6 +25,23 @@ Future<String> savePlantImage(XFile image) async {
   }
 }
 
+Future<void> deletePlantImage(String path) async {
+  try {
+    final documents = await getApplicationDocumentsDirectory();
+    final storedPath = p.normalize(p.absolute(path));
+    final documentsPath = p.normalize(p.absolute(documents.path));
+    if (!p.isWithin(documentsPath, storedPath)) {
+      throw const ImageStorageException(
+        'La fotografía no pertenece al almacenamiento de Brote.',
+      );
+    }
+    final file = File(storedPath);
+    if (await file.exists()) await file.delete();
+  } on FileSystemException catch (error) {
+    throw ImageStorageException(error.message);
+  }
+}
+
 ImageProvider<Object>? plantImageProvider(String path) {
   final file = File(path);
   return file.existsSync() ? FileImage(file) : null;
