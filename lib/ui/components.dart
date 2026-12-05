@@ -21,7 +21,7 @@ class BroteMark extends StatelessWidget {
           height: compact ? 34 : 42,
           decoration: BoxDecoration(
             color: light ? Colors.white.withValues(alpha: 0.13) : forest,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             Icons.eco_rounded,
@@ -33,10 +33,11 @@ class BroteMark extends StatelessWidget {
         Text(
           'brote',
           style: TextStyle(
+            fontFamily: 'serif',
             color: foreground,
             fontSize: compact ? 22 : 25,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1.2,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
           ),
         ),
       ],
@@ -51,12 +52,12 @@ class Eyebrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
+    text.toLowerCase(),
     style: TextStyle(
       color: color,
-      fontSize: 10,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 1.5,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.1,
     ),
   );
 }
