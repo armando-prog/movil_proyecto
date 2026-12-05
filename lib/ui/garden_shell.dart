@@ -424,7 +424,7 @@ class _SideNavigation extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.all(14),
           child: Text(
-            'CUIDAR TAMBIÉN\nES MIRAR DESPACIO.',
+            'BROTE\nCUIDADO DE PLANTAS',
             style: TextStyle(
               color: mutedInk,
               fontSize: 9,
@@ -473,7 +473,7 @@ class _HomePage extends StatelessWidget {
                   children: [
                     if (wide) const SizedBox.shrink() else const BroteMark(),
                     const Spacer(),
-                    const Eyebrow('TU RINCÓN VERDE'),
+                    const Eyebrow('INICIO'),
                     const SizedBox(width: 8),
                     const Icon(
                       Icons.wb_sunny_outlined,
@@ -498,7 +498,7 @@ class _HomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 7),
                     const Text(
-                      'Un ratito para tus plantas cambia el día.',
+                      'Consulta tus plantas y revisa cuáles necesitan agua.',
                       style: TextStyle(color: mutedInk),
                     ),
                   ],
@@ -532,12 +532,10 @@ class _HomePage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Eyebrow('UN VISTAZO'),
+                          const Eyebrow('RESUMEN'),
                           const SizedBox(height: 5),
                           Text(
-                            plants.isEmpty
-                                ? 'Tu primer brote'
-                                : 'En tu espacio',
+                            plants.isEmpty ? 'Mi jardín' : 'Tus plantas',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                         ],
@@ -555,8 +553,8 @@ class _HomePage extends StatelessWidget {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: EmptyGarden(
-                  title: 'Todo empieza con una',
-                  message: 'Agrega una planta y guarda aquí sus cuidados.',
+                  title: 'Aún no tienes plantas',
+                  message: 'Añade una planta para guardar sus datos y llevar el registro de sus cuidados.',
                   action: FilledButton.icon(
                     onPressed: onAddPlant,
                     icon: const Icon(Icons.add),
@@ -663,25 +661,25 @@ class _DailyCard extends StatelessWidget {
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Eyebrow('EL PEQUEÑO RITUAL DE HOY', color: Color(0xFFBDCAAD)),
+            const Eyebrow('PENDIENTES DE RIEGO', color: Color(0xFFBDCAAD)),
             const SizedBox(height: 12),
             Text(
               plantCount == 0
-                  ? 'Tu jardín empieza aquí.'
+                  ? 'Aún no tienes plantas.'
                   : dueCount == 0
-                  ? 'Hoy todo va a su ritmo.'
+                  ? 'No hay plantas pendientes de riego.'
                   : dueCount == 1
-                  ? 'Una planta pide un poco de agua.'
-                  : '$dueCount plantas piden un poco de agua.',
+                  ? '1 planta necesita revisión.'
+                  : '$dueCount plantas necesitan revisión.',
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(color: Colors.white, fontSize: 21),
             ),
             const SizedBox(height: 7),
             Text(
               plantCount == 0
-                  ? 'Añade la primera y hagamos espacio para algo vivo.'
+                  ? 'Añade una planta para registrar sus cuidados.'
                   : dueCount == 0
-                  ? 'Tu siguiente revisión ya está en la agenda.'
+                  ? 'Puedes consultar tus plantas desde el jardín.'
                   : '${nextPlant!.name} · ${nextPlant!.location}',
               style: const TextStyle(color: Color(0xFFD4D8CF), fontSize: 12),
             ),
@@ -864,7 +862,7 @@ class _CollectionPageState extends State<_CollectionPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Eyebrow('COLECCIÓN PERSONAL'),
+                          const Eyebrow('MIS PLANTAS'),
                           const SizedBox(height: 7),
                           Text(
                             'Mi jardín',
@@ -872,7 +870,7 @@ class _CollectionPageState extends State<_CollectionPage> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${widget.plants.length} ${widget.plants.length == 1 ? 'planta' : 'plantas'} en tu espacio',
+                            '${widget.plants.length} ${widget.plants.length == 1 ? 'planta registrada' : 'plantas registradas'}',
                             style: const TextStyle(color: mutedInk),
                           ),
                         ],
@@ -927,9 +925,9 @@ class _CollectionPageState extends State<_CollectionPage> {
                 child: EmptyGarden(
                   title: widget.plants.isEmpty
                       ? 'Aún no hay plantas'
-                      : 'No encontramos nada',
+                      : 'No encontramos plantas',
                   message: widget.plants.isEmpty
-                      ? 'Cada ficha es un pequeño ritual que vale la pena guardar.'
+                      ? 'Añade una planta para guardar sus datos y cuidados.'
                       : 'Prueba otro nombre o cambia el filtro de riego.',
                   action: widget.plants.isEmpty
                       ? FilledButton.icon(
@@ -1120,7 +1118,7 @@ class _JournalPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Eyebrow('MEMORIA DE CUIDADOS'),
+                        const Eyebrow('HISTORIAL'),
                         const SizedBox(height: 7),
                         Text(
                           'Bitácora',
@@ -1128,7 +1126,7 @@ class _JournalPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         const Text(
-                          'Los gestos pequeños también cuentan.',
+                          'Consulta los riegos y las notas que has guardado.',
                           style: TextStyle(color: mutedInk),
                         ),
                       ],
@@ -1159,8 +1157,8 @@ class _JournalPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         logs.isEmpty
-                            ? 'Aquí se irán guardando tus riegos y observaciones.'
-                            : '${logs.length} momentos guardados en tu jardín.',
+                            ? 'Tus riegos y observaciones aparecerán aquí.'
+                            : '${logs.length} registros guardados.',
                         style: const TextStyle(
                           color: ink,
                           fontSize: 12,
@@ -1177,8 +1175,8 @@ class _JournalPage extends StatelessWidget {
             SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyGarden(
-                title: 'Una historia por empezar',
-                message: 'Registra un riego o añade una nota sobre lo que observaste.',
+                title: 'Aún no hay registros',
+                message: 'Registra un riego o añade una nota de cuidado.',
                 action: FilledButton.icon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.edit_note_rounded),
@@ -1200,7 +1198,7 @@ class _JournalPage extends StatelessWidget {
                         await showDialog<bool>(
                           context: context,
                           builder: (context) => AlertDialog(
-                            title: const Text('¿Eliminar este momento?'),
+                            title: const Text('¿Eliminar este registro?'),
                             content: const Text(
                               'Este registro se quitará de la bitácora.',
                             ),
@@ -1351,10 +1349,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Un momento para recordar',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text('Agregar registro', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
         DropdownButtonFormField<Plant>(
           initialValue: _plant,
@@ -1436,7 +1431,7 @@ class _ProfilePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Eyebrow('UN ESPACIO PROPIO'),
+                  const Eyebrow('CUENTA'),
                   const SizedBox(height: 7),
                   Text(
                     'Tu cuenta',
@@ -1549,7 +1544,9 @@ class _ProfilePage extends StatelessWidget {
                         color: forest,
                       ),
                       title: const Text('Editar nombre'),
-                      subtitle: const Text('Tu nombre en los saludos'),
+                      subtitle: const Text(
+                        'Nombre que aparece en la aplicación',
+                      ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: onRename,
                     ),
@@ -1557,7 +1554,9 @@ class _ProfilePage extends StatelessWidget {
                     const ListTile(
                       leading: Icon(Icons.lock_outline_rounded, color: forest),
                       title: Text('Datos en este dispositivo'),
-                      subtitle: Text('Tu jardín vive aquí, no en la nube.'),
+                      subtitle: Text(
+                        'Los datos se guardan en este dispositivo y no se sincronizan en línea.',
+                      ),
                     ),
                   ],
                 ),

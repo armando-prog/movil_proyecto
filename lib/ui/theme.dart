@@ -165,7 +165,7 @@ ThemeData buildBroteTheme() {
 
 String greetingName(String fullName) {
   final trimmed = fullName.trim();
-  if (trimmed.isEmpty) return 'amiga de las plantas';
+  if (trimmed.isEmpty) return 'amante de las plantas';
   return trimmed.split(RegExp(r'\s+')).first;
 }
 
